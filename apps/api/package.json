@@ -1,0 +1,5 @@
+{
+  "name": "@pb/api",
+  "type": "module",
+  "private": true
+}

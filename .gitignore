@@ -1,0 +1,14 @@
+node_modules
+catalogue-build/
+firebase-dist/
+.firebase/
+firebase-debug.log
+dist
+.env
+.data
+*.log
+.env.*
+!.env.example
+*.dpapi
+*.pem
+access.txt

@@ -1,0 +1,5 @@
+{
+  "name": "@pb/web",
+  "type": "module",
+  "private": true
+}

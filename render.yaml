@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: play-beyond
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free
+    region: singapore
+    autoDeployTrigger: off
+    healthCheckPath: /healthz
+    envVars:
+      - key: WEB_ORIGIN
+        value: https://play-beyond-7c490e.web.app
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: play-beyond-7c490e
+      - key: FIREBASE_APP_ID
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
