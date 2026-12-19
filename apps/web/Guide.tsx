@@ -72,6 +72,16 @@ export function Guide() {
           Read safety guidance →
         </a>
       </details>
+      <h2>Camera Laser Tag</h2>
+      <p>
+        Create a private room for 2–6 friends. Choose Colour Lock for bright
+        clothing and rear cameras, or Drone Arena for online play. Everyone
+        picks a unique colour and taps Ready. Stay stationary, check the colours
+        in preview and avoid faces. Camera frames stay on your device.
+      </p>
+      <a className="btn" href="#game/camera-laser-tag">
+        Play with friends
+      </a>
       <h2>Playing solo?</h2>
       <p>
         Try Camera Laser Tag from a stationary position. Allow camera access or

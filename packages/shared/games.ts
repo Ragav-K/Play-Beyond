@@ -44,29 +44,29 @@ export const definitions = [
     name: "Camera Laser Tag",
     format: "Camera-based AR-style multiplayer game",
     description:
-      "Aim at luminous virtual targets and beat your personal best in a one-minute solo camera drill.",
+      "Duel friends with live camera colour locks or battle their moving drones online. Train solo between matches.",
     instructions: [
-      "Stand still and enable the camera or choose the practice background.",
-      "Tap a target or aim by tilting on supported devices and press Fire.",
-      "Reload your twelve-shot magazine and keep scoring until time expires.",
+      "Create a private room and send the code to friends. Pick a unique colour and emitter.",
+      "For camera play, wear a large bright patch matching your colour. Stand apart, aim at the patch and fire when the name locks. Avoid faces, bystanders and matching backgrounds.",
+      "In Drone Arena, tap moving rivals. Shield to block incoming hits and reload between bursts. Respawn after three seconds.",
     ],
-    win: "Each hit adds 100 points. Beat your previous score in 60 seconds.",
+    win: "Reach the tag target first or lead when time runs out. Equal leaders share victory.",
     slug: "camera-laser-tag",
     id: 1,
     number: 2,
     category: 0,
-    min: 1,
-    max: 1,
-    minutes: 1,
+    min: 2,
+    max: 6,
+    minutes: 3,
     tech: "C",
     group: "S",
     level: 1,
-    roles: "Solo training",
-    label: "Magazine",
-    initial: 12,
-    low: 12,
-    high: 12,
-    score: "100 per virtual target.",
+    roles: "Free-for-all · Solo training",
+    label: "Tags to win",
+    initial: 5,
+    low: 1,
+    high: 30,
+    score: "Deplete an opponent’s 100 HP to earn one tag. Unranked.",
   },
   {
     name: "Zombie Apocalypse",
@@ -796,7 +796,7 @@ export const bySlug = (slug: string) =>
 export const gps = (g: Game) => ["G", "H"].includes(g.tech);
 export const requirements = (g: Game) =>
   g.tech === "C"
-    ? "Camera optional · Browser motion optional · Native AR planned"
+    ? "Rear camera for colour locks · Drone Arena needs no camera"
     : g.tech === "V"
       ? "Virtual-only · Social multiplayer"
       : g.tech === "H"
@@ -805,7 +805,7 @@ export const requirements = (g: Game) =>
 export const browserRules = [
   "",
   "Hunters receive delayed clues and can capture within the configured range. Shadows survive by staying uncaught until time expires.",
-  "Solo only. Aim at on-screen targets for 60 seconds. No multiplayer, shared spatial tracking or ranked rewards.",
+  "Camera mode uses bright clothing colours, not facial recognition. Stay stationary. Drone Arena works remotely. Pulse costs one charge, Arc costs two. Shields last two seconds.",
   "Zombies infect one survivor within 20 m per action. Infected players change sides. Survive the timer or infect everyone. No antidotes.",
   "Red starts at marker 1 and Blue at 2. Take the opposite flag, then bank it at home. One carrier per side. First to target or highest total wins.",
   "Attackers solve a sequence to activate a fictional timer. Defenders then solve their sequence. Attackers need an active signal at expiry.",
@@ -846,7 +846,7 @@ export const overrideSchema = (g: Game) =>
         .number()
         .int()
         .min(1)
-        .max(g.number === 2 ? 1 : 90),
+        .max(g.number === 2 ? 10 : 90),
       initial: z.number().int().min(g.low).max(g.high),
       status: z.number().int().min(0).max(ceiling(g)),
     })
@@ -880,9 +880,7 @@ export function countPoints(n: number, target: number) {
 export function launch(g: Registered) {
   return !g.enabled || !g.status
     ? null
-    : g.number === 2
-      ? "#training"
-      : g.number === 1
-        ? "#create"
-        : "#create/" + g.slug;
+    : g.number === 1
+      ? "#create"
+      : "#create/" + g.slug;
 }

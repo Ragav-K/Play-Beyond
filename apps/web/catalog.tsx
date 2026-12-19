@@ -173,7 +173,7 @@ function Card({ g }: { g: Registered }) {
           </a>
           {href && (
             <a className="btn" href={href}>
-              {g.number === 2 ? "Train" : "Play"}
+              {g.number === 2 ? "Play with friends" : "Play"}
             </a>
           )}
         </div>
@@ -203,13 +203,18 @@ function Detail({ g }: { g: Registered }) {
           {href ? (
             <>
               <a className="btn" href={href}>
-                {g.number === 2 ? "Start training" : "Create a Room"}
+                Create a Room
               </a>
-              {g.number !== 2 && (
+              {g.number === 2 && (
+                <a className="btn alt" href="#training">
+                  Solo training
+                </a>
+              )}
+              {
                 <a className="btn alt" href="#join">
                   Join Room
                 </a>
-              )}
+              }
             </>
           ) : (
             <b>Coming soon · Preview only</b>
@@ -219,7 +224,7 @@ function Detail({ g }: { g: Registered }) {
       {g.status === 1 && (
         <article>
           {g.number === 2
-            ? "Solo camera practice only. Shared spatial AR requires future native apps."
+            ? "Unranked multiplayer prototype. Camera frames stay on your device. Lighting and similar colours can cause false hits. No shared spatial AR."
             : "Browser prototype · Simplified rules. Check the lobby instructions before playing. No ranked XP."}
         </article>
       )}
@@ -298,7 +303,7 @@ export function matches(g: Registered, q: string, f: string[]) {
     (!cat || cat === categories[g.category]) &&
     (!format ||
       (format === "Solo"
-        ? g.min === 1
+        ? g.min === 1 || g.number === 2
         : format === "Teams"
           ? g.group === "T"
           : g.group === "S" && g.max > 1)) &&

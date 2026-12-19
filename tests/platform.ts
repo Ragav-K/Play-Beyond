@@ -131,10 +131,11 @@ test("two independent sessions", async (t) => {
     (await (await fetch(origin + "/api/v1/games")).json()).length,
     25,
   );
-  for (const g of registry().slice(2)) {
+  for (const g of registry().slice(1)) {
     await new Promise((resolve) => setTimeout(resolve, 1050));
     const players = sockets.slice(0, Math.max(2, g.min)),
       settings = {
+        ...(g.number === 2 ? { laser: "camera" } : {}),
         game: g.slug,
         target: g.low,
         name: g.name,
@@ -187,7 +188,13 @@ test("two independent sessions", async (t) => {
     );
     const round = room.engine!;
     room.start = round.start = Date.now() - 10000;
-    if (g.tech !== "V")
+    if (g.number === 2) {
+      const shot = { op: "fire", version: 0, color: 1 };
+      assert.equal(await a.emitWithAck("action", "play", shot), undefined);
+      assert.equal(round.laser!.players[1].hp, 75);
+      assert.ok(await a.emitWithAck("action", "play", shot));
+    }
+    if (g.tech !== "V" && g.number !== 2)
       for (const client of players)
         assert.equal(
           await client.emitWithAck("action", "gps", {
@@ -225,7 +232,7 @@ test("two independent sessions", async (t) => {
     for (const client of players)
       await client.emitWithAck("action", "leave", null);
   }
-  assert.equal(data.matches, 24);
+  assert.equal(data.matches, 25);
   data.hidden = [0];
   assert.ok(await a.emitWithAck("action", "create", { ...r.settings }));
   assert.equal((await fetch(origin + "/api/v1/games/manhunt")).status, 404);

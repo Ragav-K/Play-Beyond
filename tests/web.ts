@@ -9,6 +9,7 @@ test("discovery distinguishes training and future modes", () => {
     renderToStaticMarkup(React.createElement(Public, { page, hidden: [] }));
   assert.match(page("game/0"), /#create/);
   assert.match(page("game/1"), /#training/);
+  assert.match(page("game/1"), /#create\/camera-laser-tag/);
   for (let i = 2; i < 10; i++)
     assert.match(page("game/" + i), /#create|#training/);
   assert.match(

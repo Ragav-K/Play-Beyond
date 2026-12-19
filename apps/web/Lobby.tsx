@@ -10,6 +10,8 @@ import {
   type Registered,
 } from "../../packages/shared/games";
 import { safety } from "./catalog";
+import { useLens, Loadout, LaserMatch } from "./Laser";
+import { pigments, gear } from "../../packages/shared/laser";
 import { distance } from "../../packages/shared/distance";
 function Match({ r, me }: { r: any; me: any }) {
   const ref = React.useRef<HTMLDivElement>(null),
@@ -183,8 +185,14 @@ const socket = io(backend || location.origin, {
   autoConnect: false,
   auth: (cb) => cb({ token: sessionToken() }),
 });
-function act(op: string, b: unknown = null) {
+function act(op: string, b: unknown = null, done?: (error?: string) => void) {
   socket.timeout(5000).emit("action", op, b, (err: any, msg: string) => {
+    if (done)
+      return done(
+        err
+          ? "Save not confirmed. Check your connection and room settings."
+          : msg,
+      );
     if (err || msg) alert(msg || "Connection interrupted");
   });
 }
@@ -207,16 +215,105 @@ function Arena({
   );
   const [radius, size] = useState(settings?.radius || 100);
   const map = React.useRef<L.Map | null>(null);
+  const request = React.useRef(0);
+  const estimate = React.useRef<L.Circle | null>(null);
+  const [locationNote, note] = useState("");
+  const [locating, busy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const revision = React.useRef(0);
+  function edited() {
+    revision.current++;
+    setFeedback("");
+  }
+  function locate() {
+    edited();
+    const id = ++request.current;
+    if (!navigator.geolocation)
+      return note("Location unavailable. Tap the map instead.");
+    busy(true);
+    note("Finding your location…");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (request.current !== id) return;
+        busy(false);
+        const { latitude, longitude, accuracy } = coords;
+        if (
+          ![accuracy, latitude, longitude].every(Number.isFinite) ||
+          accuracy < 0 ||
+          Math.abs(latitude) > 85 ||
+          Math.abs(longitude) > 180
+        )
+          return note("Location unavailable. Tap the map instead.");
+        const point = L.latLng(latitude, longitude);
+        estimate.current?.remove();
+        pick(point);
+        if (accuracy > 50) {
+          const m = map.current!;
+          estimate.current = L.circle(point, {
+            radius: accuracy,
+            color: "#42baff",
+            dashArray: "6 6",
+            fillOpacity: 0.09,
+            interactive: false,
+          }).addTo(m);
+          m.fitBounds(estimate.current.getBounds(), {
+            padding: [18, 18],
+            maxZoom: 17,
+          });
+          const error =
+            accuracy >= 1000
+              ? (accuracy / 1000).toFixed(1) + " km"
+              : Math.ceil(accuracy) + " m";
+          note(
+            "Arena centre selected · approximate location ±" +
+              error +
+              ". Blue shows GPS uncertainty. Check the entire green arena is clear of roads. Tap the map to move it if needed.",
+          );
+          return;
+        }
+        map.current?.setView(point, 17);
+        note(
+          "Current location selected · ±" +
+            Math.ceil(accuracy) +
+            " m. Tap the map to adjust.",
+        );
+      },
+      (error) => {
+        if (request.current !== id) return;
+        busy(false);
+        note(
+          error.code === 1
+            ? "Location permission denied. Tap the map or allow location in browser settings."
+            : "Location unavailable. Retry or tap the map.",
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 },
+    );
+  }
   useEffect(() => {
     if (!field) return;
     const m = L.map(ref.current!).setView(center || [20, 78], center ? 16 : 4);
     map.current = m;
+    if (g.number === 1 && !settings && navigator.permissions?.query) {
+      const id = request.current;
+      navigator.permissions
+        .query({ name: "geolocation" })
+        .then((permission) => {
+          if (id === request.current && permission.state === "granted")
+            locate();
+        })
+        .catch(() => {
+          /* Manual selection remains available. */
+        });
+    }
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "© OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(m);
 
     return () => {
+      request.current++;
       m.remove();
     };
   }, []);
@@ -224,6 +321,11 @@ function Arena({
     if (!field) return;
     const m = map.current!;
     const tap = (e: L.LeafletMouseEvent) => {
+      edited();
+      request.current++;
+      busy(false);
+      estimate.current?.remove();
+      note("Map location selected.");
       const pt = e.latlng.wrap();
       if (!center || !count) pick(pt);
       else if (points.length < count) mark([...points, pt]);
@@ -244,7 +346,15 @@ function Arena({
       const circle = L.circle(center, { radius, color: "#649900" }).addTo(
         map.current!,
       );
+      const pin = L.circleMarker(center, {
+        radius: 6,
+        color: "#111",
+        fillColor: "#b5ff32",
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(map.current!);
       return () => {
+        pin.remove();
         circle.remove();
       };
     }
@@ -252,25 +362,64 @@ function Arena({
   return (
     <form
       className="arena"
+      onChange={edited}
       onSubmit={(e) => {
         e.preventDefault();
+        if (saving) return;
         if (!center) return alert("Select the safe area on the map");
         const f = new FormData(e.currentTarget);
-        act(submit, {
-          head: 5,
-          range: 20,
-          ...Object.fromEntries(f),
-          game: g.slug,
-          target,
-          points,
-          public: f.has("public"),
-          lat: center.lat,
-          lng: center.lng,
-          radius,
-        });
+        const sent = revision.current;
+        if (settings) {
+          setSaving(true);
+          setFeedback("");
+        }
+        act(
+          submit,
+          {
+            head: 5,
+            range: 20,
+            ...Object.fromEntries(f),
+            game: g.slug,
+            target,
+            points,
+            public: f.has("public"),
+            lat: center.lat,
+            lng: center.lng,
+            radius,
+          },
+          settings
+            ? (error) => {
+                setSaving(false);
+                setFeedback(
+                  error ||
+                    (sent === revision.current
+                      ? "Settings saved. Everyone can ready up again."
+                      : "Earlier settings saved. Save again to apply your latest edits."),
+                );
+              }
+            : undefined,
+        );
       }}
     >
       <h3>{g.name}</h3>
+      {g.number === 2 && (
+        <>
+          <label>
+            Battle mode
+            <select name="laser" defaultValue={settings?.laser ?? "camera"}>
+              <option value="camera">Colour Lock · same space</option>
+              <option value="arena">Drone Arena · online</option>
+            </select>
+          </label>
+          <p>
+            Private · 2–6 players. Colour Lock needs a rear camera and distinct
+            bright clothing. Choose Drone Arena to play without cameras.
+          </p>
+          <a className="lime" href="#training">
+            Solo training
+          </a>
+        </>
+      )}
       {g.number !== 1 && (
         <label>
           {g.label}
@@ -308,7 +457,7 @@ function Arena({
       </label>
       {Object.entries({
         limit: ["Players", g.max, g.min, g.max],
-        minutes: ["Minutes", g.minutes, 1, 90],
+        minutes: ["Minutes", g.minutes, 1, g.number === 2 ? 10 : 90],
         ...(g.number === 1
           ? {
               head: ["Head start · seconds", g.initial, 5, 180],
@@ -328,14 +477,16 @@ function Arena({
           />
         </label>
       ))}
-      <label>
-        <input
-          type="checkbox"
-          name="public"
-          defaultChecked={settings?.public}
-        />{" "}
-        List publicly
-      </label>
+      {g.number !== 2 && (
+        <label>
+          <input
+            type="checkbox"
+            name="public"
+            defaultChecked={settings?.public}
+          />{" "}
+          List publicly
+        </label>
+      )}
       {field && (
         <>
           <label>
@@ -349,9 +500,20 @@ function Arena({
             />
           </label>
           <p>
-            Zoom in and tap the centre of an agreed safe area. Everyone who
-            joins can see it. {safety}
+            Check the arena centre before creating your room. Everyone who joins
+            can see it. {safety}
           </p>
+          {g.number === 1 && (
+            <>
+              <button type="button" disabled={locating} onClick={locate}>
+                Use my location
+              </button>
+              <p role="status">
+                {locationNote ||
+                  "Use your current location or tap the map to choose a different centre."}
+              </p>
+            </>
+          )}
           {count > 0 && (
             <p>
               After choosing the centre, tap {count} approved points in order,
@@ -359,6 +521,7 @@ function Arena({
               <button
                 type="button"
                 onClick={() => {
+                  edited();
                   pick(undefined);
                   mark([]);
                 }}
@@ -368,15 +531,36 @@ function Arena({
             </p>
           )}
           <div ref={ref} style={{ height: 320 }} />
+          {!center && !locating && (
+            <p>Choose an arena centre before creating the room.</p>
+          )}
           <label>
-            <input type="checkbox" required /> I checked the entire area and
-            route for safe access.
+            <input
+              key={JSON.stringify([center, radius, points])}
+              disabled={!center || locating}
+              type="checkbox"
+              required
+            />{" "}
+            I checked the entire area and route for safe access.
           </label>
         </>
       )}
-      <button disabled={points.length !== count}>
-        {settings ? "Save settings" : "Create a Room"}
+      <button
+        disabled={saving || locating || !center || points.length !== count}
+      >
+        {saving
+          ? "Saving…"
+          : feedback.startsWith("Settings saved.")
+            ? "✓ Settings saved"
+            : settings
+              ? "Save settings"
+              : "Create a Room"}
       </button>
+      {settings && (
+        <div role="status" aria-live="polite" className="lime">
+          {feedback}
+        </div>
+      )}
     </form>
   );
 }
@@ -393,6 +577,23 @@ export function Lobby({
 }) {
   const [r, set] = useState<any>(),
     [connected, status] = useState(false);
+  const cam = useLens(
+    !!(
+      connected &&
+      r?.settings.game === "camera-laser-tag" &&
+      r.settings.laser === "camera" &&
+      !r.result
+    ),
+  );
+  const roomHeading = React.useRef<HTMLHeadingElement>(null);
+  // Creating a room replaces the form without a route change. Only scroll
+  // on room entry, never on roster, readiness or settings updates.
+  React.useLayoutEffect(() => {
+    roomHeading.current?.scrollIntoView({
+      block: "start",
+      behavior: "instant",
+    });
+  }, [r?.code]);
   useEffect(() => {
     socket
       .on("room", set)
@@ -414,10 +615,7 @@ export function Lobby({
     );
   const selected = games.find(
     (g) =>
-      g.slug === (page.split("/")[1] || "manhunt") &&
-      g.enabled &&
-      g.status &&
-      g.number !== 2,
+      g.slug === (page.split("/")[1] || "manhunt") && g.enabled && g.status,
   );
   if (!r)
     return (
@@ -476,7 +674,14 @@ export function Lobby({
       classic &&
       (!r.players.some((p: any) => p.hunter) ||
         !r.players.some((p: any) => !p.hunter));
-  if (r.start) return <Match r={r} me={me} />;
+  const laser = g.number === 2,
+    needsCamera = laser && s.laser === "camera" && !cam.stream;
+  if (r.start)
+    return laser ? (
+      <LaserMatch r={r} me={me} act={act} cam={cam} />
+    ) : (
+      <Match r={r} me={me} />
+    );
   const readyCount = r.players.filter((p: any) => p.ready && p.online).length;
   const reason =
     r.players.length < g.min
@@ -492,16 +697,9 @@ export function Lobby({
               : "Waiting for the host to start.";
   return (
     <>
-      <h2>{s.name}</h2>
-      <p>{browserRules[g.number]}</p>
-      <p>
-        {s.public ? "Public" : "Private"} {g.name} · {r.players.length}/
-        {s.limit} · {s.minutes} min ·{" "}
-        {classic
-          ? s.head + "s lead · capture within " + s.range + " m"
-          : g.label + " · " + s.target}{" "}
-        {gps(g) && s.radius + " m radius"}
-      </p>
+      <h2 ref={roomHeading} style={{ scrollMarginTop: 16 }}>
+        {s.name}
+      </h2>
       <div className="invite">
         <div>
           <small>Room code</small>
@@ -541,6 +739,16 @@ export function Lobby({
           </button>
         )}
       </div>
+      <p>
+        {s.public ? "Public" : "Private"} {g.name} · {r.players.length}/
+        {s.limit} · {s.minutes} min ·{" "}
+        {classic
+          ? s.head + "s lead · capture within " + s.range + " m"
+          : g.label + " · " + s.target}{" "}
+        {gps(g) && s.radius + " m radius"}
+      </p>
+      <p>{browserRules[g.number]}</p>
+      {laser && <Loadout r={r} me={me} act={act} cam={cam} />}
       <p role="status">
         <b>
           {readyCount}/{r.players.length} ready
@@ -551,8 +759,14 @@ export function Lobby({
         <article key={p.name}>
           {i === 0 ? "♛ " : ""}
           {p.name} ·{" "}
-          {classic ? (p.hunter ? "Hunter" : "Shadow") : "Role at start"} ·{" "}
-          {!p.online ? "Offline" : p.ready ? "Ready" : "Waiting"}　
+          {laser
+            ? pigments[p.color] + " · " + gear[p.weapon]
+            : classic
+              ? p.hunter
+                ? "Hunter"
+                : "Shadow"
+              : "Role at start"}{" "}
+          · {!p.online ? "Offline" : p.ready ? "Ready" : "Waiting"}　
           {classic && (host || p === me) && (
             <button className="alt" onClick={() => act("team", p.name)}>
               Switch team
@@ -569,7 +783,9 @@ export function Lobby({
         {gps(g)
           ? safety +
             " Ready confirms your consent to share GPS during the game."
-          : "Virtual play only."}{" "}
+          : laser
+            ? "Stay stationary in a clear area. Play only with consenting friends. No physical contact."
+            : "Virtual play only."}{" "}
         Stay on this page. Leaving disconnects you after 45 seconds.
       </p>
       {gps(g) && (
@@ -592,13 +808,20 @@ export function Lobby({
           </a>
         </p>
       )}
-      <button onClick={() => act("ready", !me.ready)}>
+      {needsCamera && <p>Enable the camera before you ready up.</p>}
+      <button
+        disabled={needsCamera && !me.ready}
+        onClick={() => act("ready", !me.ready)}
+      >
         {me.ready ? "Unready" : "Ready"}
       </button>
       {host && (
         <button
           disabled={
-            readyCount !== r.players.length || teams || r.players.length < g.min
+            needsCamera ||
+            readyCount !== r.players.length ||
+            teams ||
+            r.players.length < g.min
           }
           onClick={() => act("start")}
         >

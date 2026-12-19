@@ -1,0 +1,267 @@
+.loadout,
+.laserHUD {
+  --glow: #b5ff32;
+  --ice: #69efff;
+  background: linear-gradient(145deg, #14222a, #080b10 55%);
+  border: 1px solid #304451;
+  border-radius: 20px;
+  padding: clamp(14px, 3vw, 30px);
+  margin: 20px auto;
+  color: white;
+}
+.loadout small,
+.laserTop b,
+.liveDot {
+  font: 700 12px monospace;
+  letter-spacing: 0.12em;
+  color: var(--ice);
+}
+.swatches,
+.laserTop,
+.laserRanks,
+.laserVitals,
+.laserControls,
+.charges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.swatches {
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.swatches button,
+.laserHUD button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  background: #16232d;
+  color: white;
+  border: 1px solid #354856;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.swatches button {
+  flex: auto;
+}
+.swatches button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: #273844;
+}
+.swatches button:disabled {
+  opacity: 0.3;
+}
+.scan,
+.laserField {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 50% 85%, #113950, transparent 68%),
+    linear-gradient(#19314066 1px, transparent 1px),
+    linear-gradient(90deg, #19314066 1px, transparent 1px), #060c15;
+  background-size:
+    auto,
+    36px 36px,
+    36px 36px,
+    auto;
+}
+.scan {
+  height: 240px;
+  margin-bottom: 12px;
+}
+.scan video,
+.laserField video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.sight,
+.lockName,
+.laserPhase,
+.lensPrompt,
+.orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+.sight {
+  filter: drop-shadow(0 1px 4px black);
+  pointer-events: none;
+}
+.liveDot,
+.lockName,
+.laserPhase,
+.laserFeed div {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #050c16df;
+  font-weight: 700;
+}
+.liveDot {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.lockName {
+  top: calc(50% + 64px);
+  white-space: nowrap;
+  font-size: 13px;
+}
+.lensPrompt {
+  width: min(90%, 400px);
+}
+.lensPrompt button {
+  margin: 0 auto;
+  background: var(--glow);
+  color: #0b1116;
+}
+.laserHUD {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: max(env(safe-area-inset-top), 12px) 14px
+    max(env(safe-area-inset-bottom), 12px);
+  user-select: none;
+  overflow: auto;
+  font-family: Inter, sans-serif;
+}
+.laserHUD > * {
+  width: min(100%, 800px);
+  margin: 0 auto;
+}
+.laserTop strong,
+.laserPhase {
+  font:
+    italic 800 30px "Barlow Condensed",
+    sans-serif;
+}
+.laserTop strong {
+  flex: 1;
+  text-align: center;
+}
+.laserTop button {
+  padding: 9px;
+  font-size: 12px;
+}
+.laserRanks {
+  justify-content: center;
+  flex-wrap: wrap;
+  font: 700 12px monospace;
+  gap: 4px 12px;
+}
+.laserRanks span {
+  white-space: nowrap;
+}
+.laserField {
+  flex: 1;
+  min-height: 195px;
+  touch-action: none;
+  transition: box-shadow 0.12s;
+}
+.laserFeed {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  text-align: right;
+  pointer-events: none;
+  font-size: 11px;
+}
+.laserFeed div {
+  margin-bottom: 2px;
+}
+.orb {
+  pointer-events: none;
+  width: 17%;
+  height: 17%;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 12px currentColor);
+}
+.orb span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px double currentColor;
+  outline: 1px dashed currentColor;
+  outline-offset: 5px;
+  width: clamp(32px, 10vw, 64px);
+  aspect-ratio: 1;
+  background: #081721;
+  font: bold 16px monospace;
+}
+.orb b {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) translateY(clamp(-56px, -9vw, -38px));
+  font-size: 11px;
+}
+.laserVitals {
+  font: 700 15px monospace;
+}
+.laserVitals span {
+  text-align: center;
+  color: var(--ice);
+  font-size: 12px;
+}
+.charges {
+  gap: 4px;
+}
+.charges i {
+  flex: 1;
+  height: 6px;
+  transform: skewX(-20deg);
+}
+.laserControls button {
+  flex: 1;
+  flex-direction: column;
+  min-height: 68px;
+  touch-action: manipulation;
+}
+.laserControls .laserFire {
+  flex: 2;
+  color: #08110c;
+  background: var(--glow);
+  box-shadow: 0 0 28px #b5ff3233;
+  font-size: 17px;
+}
+.laserPhase {
+  pointer-events: none;
+  width: max-content;
+  max-width: 100%;
+}
+@media (max-height: 520px) {
+  .laserHUD {
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .laserControls button {
+    flex-direction: row;
+    min-height: 40px;
+    padding: 6px;
+  }
+  .laserField {
+    min-height: 120px;
+  }
+  .laserTop strong {
+    font-size: 21px;
+  }
+}

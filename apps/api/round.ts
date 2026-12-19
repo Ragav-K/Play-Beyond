@@ -3,6 +3,8 @@ import { distance } from "../../packages/shared/distance";
 import { gps, type Registered } from "../../packages/shared/games";
 import type { Rules, Point } from "../../packages/shared/index";
 import { z } from "zod";
+import { Laser } from "./laser";
+import { pigments, type Kit } from "../../packages/shared/laser";
 const command = z
   .object({
     version: z.number().int(),
@@ -25,6 +27,7 @@ export class Seat {
 }
 type Locate = (name: string) => Point | undefined;
 export class Round {
+  laser?: Laser;
   seats: Seat[];
   winners?: Seat[];
   result = "";
@@ -49,7 +52,15 @@ export class Round {
     names: string[],
     public start: number,
     public end: number,
+    kits?: Kit[],
   ) {
+    if (game.number === 2)
+      this.laser = new Laser(
+        names,
+        kits ?? names.map((_, color) => ({ color, weapon: 0 })),
+        s.laser === "camera",
+        start,
+      );
     this.seats = names.map((name) => new Seat(name));
     for (let i = names.length - 1; i > 0; i--) {
       let j = randomInt(i + 1);
@@ -68,6 +79,8 @@ export class Round {
     return [14, 15, 16].includes(this.n);
   }
   role(p: Seat) {
+    if (this.laser)
+      return pigments[this.laser.players.find((x) => x.name === p.name)!.color];
     const roles = this.game.roles.split(" vs ");
     return roles.length === 1
       ? roles[0]
@@ -428,6 +441,10 @@ export class Round {
       ? { list: [], hint: this.result }
       : this.menu(p, now, loc);
     return {
+      laser: this.laser && {
+        players: this.laser.players,
+        feed: this.laser.feed,
+      },
       role: this.role(p),
       hint,
       version: p.version,
@@ -441,7 +458,25 @@ export class Round {
       })),
     };
   }
-  act(name: string, body: unknown, now: number, loc: Locate) {
+  act(
+    name: string,
+    body: unknown,
+    now: number,
+    loc: Locate,
+    online: (n: string) => boolean = () => true,
+  ) {
+    if (this.laser) {
+      if (this.result || now < this.start || now >= this.end)
+        throw Error("Inactive match");
+      this.laser.act(name, body, now, online);
+      for (const seat of this.seats)
+        seat.score = this.laser.players.find(
+          (x) => x.name === seat.name,
+        )!.score;
+      if (this.seats.some((x) => x.score >= this.goal))
+        this.best("Tag target reached");
+      return;
+    }
     const p = this.seats.find((x) => x.name === name),
       b = command.parse(body);
     if (
@@ -467,6 +502,11 @@ export class Round {
   }
   tick(now: number, loc: Locate) {
     if (this.result || now < this.start) return;
+    if (this.laser) {
+      this.laser.update(now);
+      if (now >= this.end) this.best("Time up");
+      return;
+    }
     const n = this.n,
       t = this.goal,
       all = this.seats;

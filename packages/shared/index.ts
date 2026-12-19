@@ -4,6 +4,7 @@ export const point = z.object({
   lng: z.number().min(-180).max(180),
 });
 export const rules = point.extend({
+  laser: z.enum(["camera", "arena"]).optional(),
   name: z.string().trim().min(2).max(40),
   game: z.string().default("manhunt"),
   target: z.coerce.number().int().optional(),

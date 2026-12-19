@@ -6,6 +6,7 @@ import { randomBytes } from "node:crypto";
 import { rules, type Rules, type Point } from "../../packages/shared/index";
 import { data, save, type User } from "./store";
 import { Round } from "./round";
+import { kit } from "./laser";
 import { registry, countPoints, gps } from "../../packages/shared/games";
 export function available(s: Rules) {
   const g = registry(data.overrides, data.hidden).find(
@@ -14,7 +15,7 @@ export function available(s: Rules) {
   if (
     !g?.enabled ||
     !g.status ||
-    g.number === 2 ||
+    (g.number === 2 && (!s.laser || s.public || s.minutes > 10)) ||
     s.limit < g.min ||
     s.limit > g.max
   )
@@ -35,6 +36,8 @@ export function available(s: Rules) {
 }
 type Fix = Point & { time: number; accuracy: number };
 type Player = {
+  color: number;
+  weapon: number;
   name: string;
   hunter: boolean;
   ready: boolean;
@@ -57,6 +60,8 @@ export const online = new Map<string, number>();
 const roomOf = (name: string) =>
   [...rooms].find((r) => r.players.some((p) => p.name === name));
 const makePlayer = (name: string, hunter = false): Player => ({
+  color: 0,
+  weapon: 0,
   name,
   hunter,
   ready: false,
@@ -76,13 +81,17 @@ export function lobby(
         end: r.end,
         result: r.result,
         round: r.engine?.view(p.name, Date.now(), locate(r)),
-        players: r.players.map(({ name, hunter, ready, caught }) => ({
-          name,
-          hunter,
-          ready,
-          caught,
-          online: online.has(name),
-        })),
+        players: r.players.map(
+          ({ name, hunter, ready, caught, color, weapon }) => ({
+            color,
+            weapon,
+            name,
+            hunter,
+            ready,
+            caught,
+            online: online.has(name),
+          }),
+        ),
         now: Date.now(),
         clues: p.hunter
           ? r.players
@@ -301,7 +310,10 @@ export function lobby(
             )
               throw Error("Invalid code or unavailable room");
             available(r.settings);
-            r.players.push(makePlayer(name));
+            const newcomer = makePlayer(name);
+            while (r.players.some((x) => x.color === newcomer.color))
+              newcomer.color++;
+            r.players.push(newcomer);
           }
         } else {
           if (!r) throw Error("Join a room first");
@@ -317,7 +329,7 @@ export function lobby(
             return ack();
           }
           if (op === "play" && r.engine && !r.result) {
-            r.engine.act(name, b, Date.now(), locate(r));
+            r.engine.act(name, b, Date.now(), locate(r), (n) => online.has(n));
             if (r.engine.result) finish(r);
             else send(r);
             return ack();
@@ -383,7 +395,12 @@ export function lobby(
           }
           if (r.start) throw Error("Match already started");
           const target = r.players.find((x) => x.name === b);
-          if (op === "ready") p.ready = !!b;
+          if (op === "kit" && r.settings.game === "camera-laser-tag") {
+            const next = kit.parse(b);
+            if (r.players.some((x) => x !== p && x.color === next.color))
+              throw Error("Colour already taken");
+            Object.assign(p, next, { ready: false });
+          } else if (op === "ready") p.ready = !!b;
           else if (
             op === "team" &&
             r.settings.game === "manhunt" &&
@@ -423,6 +440,7 @@ export function lobby(
                 r.players.map((x) => x.name),
                 r.start,
                 r.end,
+                r.players.map(({ color, weapon }) => ({ color, weapon })),
               );
               send(r);
               return ack();

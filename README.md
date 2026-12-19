@@ -1,5 +1,11 @@
 # Play Beyond
 
+## Multiplayer Camera Laser Tag
+
+Open Games → Camera Laser Tag → Create a Room. Choose Colour Lock for a stationary group wearing different bright colours, or Drone Arena to play remotely without a camera. Share the private code with 1–5 friends. Each participant selects their own colour and emitter, checks the preview in camera mode and taps Ready. The host starts the countdown.
+
+Aim at a consenting player's bright torso patch and wait for their name to appear before firing. Avoid faces and bystanders. Colour detection runs locally and can mistake similar backgrounds for players. Only the colour index is sent with a camera shot. This is an unranked prototype. The server manages health, timing, ammunition, shields and results but cannot independently verify camera observations. Solo training remains available.
+
 See the [25-game catalogue report](CATALOGUE-REPORT.md) for browser rules, test coverage and release checks.
 
 Beyond the screen. Into the game.
