@@ -44,10 +44,10 @@ export const definitions = [
     name: "Pulse Clash",
     format: "Camera-based AR-style multiplayer game",
     description:
-      "Duel friends with live camera colour locks or battle their moving drones online. Train solo between matches.",
+      "Duel friends with a first-person camera blaster or battle their moving drones online. Train solo between matches.",
     instructions: [
-      "Create a private room and send the code to friends. Pick a unique colour and emitter.",
-      "For camera play, wear a large bright patch matching your colour. Stand apart, aim at the patch and fire when the name locks. Avoid faces, bystanders and matching backgrounds.",
+      "Create a private room and send the code to friends. Pick a blaster.",
+      "For Live Tag, enable your camera and centre a participating friend’s torso. In groups select their name, then fire. Stay stationary and avoid faces or bystanders.",
       "In Drone Arena, tap moving rivals. Shield to block incoming hits and reload between bursts. Respawn after three seconds.",
     ],
     win: "Reach the tag target first or lead when time runs out. Equal leaders share victory.",
@@ -796,7 +796,7 @@ export const bySlug = (slug: string) =>
 export const gps = (g: Game) => ["G", "H"].includes(g.tech);
 export const requirements = (g: Game) =>
   g.tech === "C"
-    ? "Rear camera for colour locks · Drone Arena needs no camera"
+    ? "Rear camera for Live Tag · Drone Arena needs no camera"
     : g.tech === "V"
       ? "Virtual-only · Social multiplayer"
       : g.tech === "H"
@@ -805,7 +805,7 @@ export const requirements = (g: Game) =>
 export const browserRules = [
   "",
   "Hunters receive delayed clues and can capture within the configured range. Shadows survive by staying uncaught until time expires.",
-  "Camera mode uses bright clothing colours, not facial recognition. Stay stationary. Drone Arena works remotely. Pulse costs one charge, Arc costs two. Shields last two seconds.",
+  "Live Tag detects torsos on your phone. In groups, select the player yourself. Stay stationary. Drone Arena works remotely. Pulse costs one charge, Arc costs two. Shields last two seconds.",
   "Zombies infect one survivor within 20 m per action. Infected players change sides. Survive the timer or infect everyone. No antidotes.",
   "Red starts at marker 1 and Blue at 2. Take the opposite flag, then bank it at home. One carrier per side. First to target or highest total wins.",
   "Attackers solve a sequence to activate a fictional timer. Defenders then solve their sequence. Attackers need an active signal at expiry.",

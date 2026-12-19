@@ -4,22 +4,29 @@ import {
   paint,
   pigments,
   gear,
-  detect,
   drone,
   type Fighter,
   type Kit,
 } from "../../packages/shared/laser";
 import "./laser.css";
+import { torsoAtSight } from "./torso";
 type Act = (op: string, b?: unknown, done?: (error?: string) => void) => void;
 type Pilot = Kit & { name: string; online: boolean };
 type Props = { r: any; me: Pilot; act: Act; cam: ReturnType<typeof useLens> };
 export function useLens(active: boolean) {
   const [stream, show] = useState<MediaStream | null>(null),
     [message, say] = useState("");
+  const [tracker, track] = useState<Awaited<
+    ReturnType<typeof import("./vision").createTracker>
+  > | null>(null);
+  const detector = useRef<{ close: () => void } | null>(null);
   const current = useRef<MediaStream | null>(null),
     generation = useRef(0);
   function stop() {
     generation.current++;
+    detector.current?.close();
+    detector.current = null;
+    track(null);
     current.current?.getTracks().forEach((t) => t.stop());
     current.current = null;
     show(null);
@@ -52,6 +59,26 @@ export function useLens(active: boolean) {
         return;
       }
       current.current = media;
+      say("Loading body tracking on this phone...");
+      try {
+        const { createTracker } = await import("./vision");
+        if (id !== generation.current) return;
+        const model = await createTracker();
+        if (id !== generation.current) {
+          model.close();
+          return;
+        }
+        detector.current = model;
+        track(model);
+      } catch {
+        if (id === generation.current) {
+          stop();
+          say(
+            "Body tracking unavailable. Retry on a supported phone or use Drone Arena.",
+          );
+        }
+        return;
+      }
       show(media);
       say("");
       media.getVideoTracks()[0].onended = () => {
@@ -64,7 +91,7 @@ export function useLens(active: boolean) {
         );
     }
   }
-  return { stream, enable, stop, message };
+  return { stream, enable, stop, message, tracker, say };
 }
 function Lens({
   cam,
@@ -81,38 +108,40 @@ function Lens({
     const v = video.current;
     if (!cam.stream || !v) return;
     v.srcObject = cam.stream;
-    const sample = document.createElement("canvas");
-    sample.width = sample.height = 16;
-    const ctx = sample.getContext("2d", { willReadFrequently: true });
-    let previous = -1;
+    let previous = false,
+      frame = -1,
+      seen = 0;
     const timer = setInterval(() => {
-      if (!ctx || v.readyState < 2 || v.paused) {
+      const now = performance.now();
+      if (now - seen > 350) {
+        previous = false;
         callback.current(-1);
-        return;
       }
-      const w = v.videoWidth,
-        h = v.videoHeight,
-        size = Math.min(w, h) * 0.058;
-      ctx.drawImage(
-        v,
-        (w - size) / 2,
-        (h - size) / 2,
-        size,
-        size,
-        0,
-        0,
-        16,
-        16,
-      );
-      const id = detect(ctx.getImageData(0, 0, 16, 16).data);
-      callback.current(id === previous ? id : -1);
-      previous = id;
-    }, 75);
+      if (
+        !cam.tracker ||
+        v.readyState < 2 ||
+        v.paused ||
+        frame === v.currentTime
+      )
+        return;
+      frame = v.currentTime;
+      try {
+        const hit = torsoAtSight(cam.tracker.detectForVideo(v, now).landmarks);
+        callback.current(hit && previous ? 1 : -1);
+        previous = hit;
+        seen = now;
+      } catch {
+        clearInterval(timer);
+        callback.current(-1);
+        cam.stop();
+        cam.say("Tracking stopped. Enable camera to retry.");
+      }
+    }, 95);
     return () => {
       clearInterval(timer);
       v.srcObject = null;
     };
-  }, [cam.stream]);
+  }, [cam.stream, cam.tracker]);
   return cam.stream ? (
     <>
       <video autoPlay muted playsInline ref={video} />
@@ -120,7 +149,14 @@ function Lens({
     </>
   ) : (
     <div className="lensPrompt">
-      <button type="button" onClick={cam.enable}>
+      <button
+        type="button"
+        disabled={
+          cam.message.startsWith("Loading") ||
+          cam.message.startsWith("Requesting")
+        }
+        onClick={cam.enable}
+      >
         Enable camera
       </button>
       <p>{cam.message || "Video stays on this device."}</p>
@@ -133,28 +169,30 @@ export function Loadout({ r, me, act, cam }: Props) {
     <section className="loadout">
       <small>
         PULSE CLASH　/　
-        {r.settings.laser === "camera" ? "COLOUR LOCK" : "DRONE ARENA"}
+        {r.settings.laser === "camera" ? "LIVE TAG" : "DRONE ARENA"}
       </small>
-      <h3>Choose your signal</h3>
-      <div className="swatches">
-        {pigments.map((label, i) => {
-          const taken = r.players.some(
-            (p: Pilot) => p.color === i && p.name !== me.name,
-          );
-          return (
-            <button
-              key={i}
-              disabled={taken}
-              style={{ color: paint[i] }}
-              aria-pressed={i === me.color}
-              onClick={() => act("kit", { color: i, weapon: me.weapon })}
-            >
-              {i === me.color ? "✓ " : "● "}
-              {label}
-            </button>
-          );
-        })}
-      </div>
+      <h3>Choose your blaster</h3>
+      {r.settings.laser !== "camera" && (
+        <div className="swatches">
+          {pigments.map((label, i) => {
+            const taken = r.players.some(
+              (p: Pilot) => p.color === i && p.name !== me.name,
+            );
+            return (
+              <button
+                key={i}
+                disabled={taken}
+                style={{ color: paint[i] }}
+                aria-pressed={i === me.color}
+                onClick={() => act("kit", { color: i, weapon: me.weapon })}
+              >
+                {i === me.color ? "✓ " : "● "}
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="swatches">
         {gear.map((x, i) => (
           <button
@@ -179,16 +217,14 @@ export function Loadout({ r, me, act, cam }: Props) {
             {cam.stream && (
               <Crosshair
                 className="sight"
-                color={paint[lock] || "white"}
+                color={lock > 0 ? "#b5ff32" : "white"}
                 size={56}
               />
             )}
           </div>
           {cam.stream && (
             <>
-              <b>
-                {lock < 0 ? "Centre a colour" : pigments[lock] + " detected"}
-              </b>{" "}
+              <b>{lock < 0 ? "Centre a torso" : "Torso detected"}</b>{" "}
               <button className="alt" onClick={cam.stop}>
                 Stop camera
               </button>
@@ -238,7 +274,12 @@ export function LaserMatch({ r, me, act, cam }: Props) {
     [],
   );
   const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
-  const target = players.find((x) => x.color === lock && x.name !== self.name);
+  const rivals = players.filter((x) => x.name !== self.name);
+  const [chosen, choose] = useState("");
+  const [shot, flash] = useState(0);
+  const rival =
+    rivals.length === 1 ? rivals[0] : rivals.find((x) => x.name === chosen);
+  const target = lock > 0 ? rival : undefined;
   const phase =
     now < r.start
       ? "Get ready · " + seconds(r.start)
@@ -257,6 +298,7 @@ export function LaserMatch({ r, me, act, cam }: Props) {
       warn("Reload");
       return;
     }
+    if (camera && op === "fire") flash((n) => n + 1);
     if (sound && audio.current) {
       const ctx = audio.current,
         osc = ctx.createOscillator(),
@@ -297,7 +339,7 @@ export function LaserMatch({ r, me, act, cam }: Props) {
     <div className="laserHUD">
       <div className="laserTop">
         <b>
-          <Radio size={16} /> {camera ? "COLOUR LOCK" : "DRONE ARENA"}
+          <Radio size={16} /> {camera ? "LIVE TAG" : "DRONE ARENA"}
         </b>
         <strong>
           {Math.floor(seconds(r.end) / 60)}:
@@ -358,13 +400,16 @@ export function LaserMatch({ r, me, act, cam }: Props) {
               <>
                 <Crosshair
                   className="sight"
-                  color={target ? paint[lock] : "white"}
+                  color={target ? "#b5ff32" : "white"}
                   size={76}
                 />
+                <Blaster key={shot} fired={shot > 0} arc={!!self.weapon} />
                 <span className="lockName">
                   {target
                     ? target.name + " · " + target.hp + " HP"
-                    : "Aim at a colour"}
+                    : rival
+                      ? "Centre torso"
+                      : "Select a player"}
                 </span>
               </>
             )}
@@ -402,12 +447,29 @@ export function LaserMatch({ r, me, act, cam }: Props) {
           <strong className="laserPhase">{phase}</strong>
         )}
       </div>
+      {camera && rivals.length > 1 && (
+        <div className="rivalPicker" aria-label="Select the friend in view">
+          {rivals.map((p) => (
+            <button
+              key={p.name}
+              aria-pressed={chosen === p.name}
+              onClick={() => choose(p.name)}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="laserVitals">
         <b style={{ color: paint[self.color] }}>{self.hp} HP</b>
         <span role="status">
           {warning ||
             self.message ||
-            (camera ? "Find a signal" : "Tap a drone")}
+            (camera
+              ? rival
+                ? "Aim at " + rival.name
+                : "Pick a friend"
+              : "Tap a drone")}
         </span>
         <b>{self.ammo}/12</b>
       </div>
@@ -430,8 +492,8 @@ export function LaserMatch({ r, me, act, cam }: Props) {
         {camera ? (
           <button
             className="laserFire"
-            disabled={locked || !cam.stream || empty}
-            onClick={() => play("fire", { color: lock })}
+            disabled={locked || !cam.stream || !target || empty}
+            onClick={() => target && play("fire", { color: target.color })}
           >
             <Crosshair />
             {gear[self.weapon]} · Fire
@@ -448,5 +510,51 @@ export function LaserMatch({ r, me, act, cam }: Props) {
         </button>
       </div>
     </div>
+  );
+}
+
+function Blaster({ fired, arc }: { fired: boolean; arc: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={fired ? "pulseGun discharged" : "pulseGun"}
+      viewBox="0 0 300 200"
+      style={{ color: arc ? "#fd9cff" : "#55f6ff" }}
+    >
+      <defs>
+        <linearGradient id="rail" x2="0" y2="1">
+          <stop stopColor="#a3bac7" />
+          <stop offset=".22" stopColor="#40536a" />
+          <stop offset="1" stopColor="#101724" />
+        </linearGradient>
+      </defs>
+      {fired && (
+        <path className="bolt" fill="currentColor" d="M150 0 158 100H142Z" />
+      )}
+      <g stroke="#060e1a" strokeWidth="3" strokeLinejoin="round">
+        <path fill="#131d31" d="M121 200 130 108 143 90H157L170 108 179 200Z" />
+        <path
+          fill="url(#rail)"
+          d="M59 200 110 126 128 112H172L190 126 241 200Z"
+        />
+        <path fill="#202939" d="M79 200 119 138 136 121H164L181 138 221 200Z" />
+        <path fill="#0a111c" d="M114 200 134 139H166L186 200Z" />
+        <path
+          fill="currentColor"
+          d="M96 200 124 147 112 200ZM204 200 176 147 188 200ZM145 98H155V112H145Z"
+        />
+        <path fill="url(#rail)" d="M120 200 137 149H163L180 200Z" />
+        <path
+          stroke="currentColor"
+          fill="none"
+          strokeWidth="5"
+          d={
+            arc
+              ? "M152 155 140 171H160L148 190"
+              : "M136 175 150 164 164 175M136 188 150 177 164 188"
+          }
+        />
+      </g>
+    </svg>
   );
 }

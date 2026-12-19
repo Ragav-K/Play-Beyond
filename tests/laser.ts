@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Laser } from "../apps/api/laser";
-import { detect, drone } from "../packages/shared/laser";
+import { torsoAtSight } from "../apps/web/torso";
+import { drone } from "../packages/shared/laser";
 import { Round } from "../apps/api/round";
 import { registry } from "../packages/shared/games";
 import { rules } from "../packages/shared/index";
@@ -11,20 +12,25 @@ const kits = [
   ],
   names = ["One", "Two"],
   online = () => true;
-test("colour locks reject noise and identify the six colours", () => {
-  for (const [i, rgb] of [
-    [255, 10, 15],
-    [230, 230, 5],
-    [0, 180, 0],
-    [0, 255, 255],
-    [20, 0, 255],
-    [255, 0, 255],
-  ].entries())
-    assert.equal(detect(new Uint8ClampedArray([...rgb, 255])), i);
+test("body lock requires one visible torso under the reticle", () => {
+  const pose = Array.from({ length: 33 }, (_, i) => ({
+    x: i % 2 === 1 ? 0.38 : 0.62,
+    y: i < 20 ? 0.3 : 0.7,
+    visibility: 0.95,
+  }));
+  assert.equal(torsoAtSight([pose]), true);
+  assert.equal(torsoAtSight([]), false);
+  assert.equal(torsoAtSight([pose, pose]), false);
   assert.equal(
-    detect(new Uint8ClampedArray([125, 120, 130, 255, 255, 0, 0, 255])),
-    -1,
+    torsoAtSight([pose.map((p) => ({ ...p, x: p.x + 0.3 }))]),
+    false,
   );
+  assert.equal(
+    torsoAtSight([pose.map((p) => ({ ...p, y: p.y + 0.3 }))]),
+    false,
+  );
+  pose[11].visibility = 0.25;
+  assert.equal(torsoAtSight([pose]), false);
 });
 test("camera shots validate shield, fire rate, reload, respawn and score", () => {
   const l = new Laser(names, kits, true, 0);

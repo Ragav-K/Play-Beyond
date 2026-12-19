@@ -115,7 +115,7 @@
   left: 12px;
 }
 .lockName {
-  top: calc(50% + 64px);
+  top: calc(50% - 58px);
   white-space: nowrap;
   font-size: 13px;
 }
@@ -263,5 +263,57 @@
   }
   .laserTop strong {
     font-size: 21px;
+  }
+}
+
+.pulseGun {
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: min(65%, 340px);
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 3px 8px #0007);
+}
+.pulseGun.discharged {
+  animation: recoilPulse 0.18s ease-out;
+}
+.pulseGun .bolt {
+  opacity: 0;
+  animation: pulseBolt 0.14s ease-out;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+@keyframes recoilPulse {
+  from {
+    transform: translate(-50%, 4%);
+  }
+}
+@keyframes pulseBolt {
+  from {
+    opacity: 1;
+  }
+}
+.rivalPicker {
+  display: flex;
+  gap: 6px;
+  overflow: auto;
+  padding: 6px;
+  flex-shrink: 0;
+}
+.rivalPicker button {
+  background: #182534;
+  color: white;
+  padding: 10px 14px;
+  white-space: nowrap;
+}
+.rivalPicker button[aria-pressed="true"] {
+  background: #b5ff32;
+  color: #091019;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulseGun.discharged {
+    animation: none;
   }
 }

@@ -8,27 +8,6 @@ export const paint = [
   "#ff57f4",
 ];
 export const gear = ["Pulse", "Arc"];
-export function detect(pixels: Uint8ClampedArray) {
-  const votes = pigments.map(() => 0);
-  for (let i = 0; i < pixels.length; i += 4) {
-    const r = pixels[i],
-      g = pixels[i + 1],
-      b = pixels[i + 2],
-      max = Math.max(r, g, b),
-      delta = max - Math.min(r, g, b);
-    if (max < 68 || delta < max * 0.46) continue;
-    const hue =
-      max === r
-        ? (g - b) / delta
-        : max === g
-          ? 2 + (b - r) / delta
-          : 4 + (r - g) / delta;
-    const nearest = Math.round(hue);
-    if (Math.abs(hue - nearest) < 0.39) votes[(nearest + 6) % 6]++;
-  }
-  return votes.findIndex((n) => n > (pixels.length / 4) * 0.52);
-}
-// Normalized coordinates keep target positions consistent across screen sizes.
 export function drone(slot: number, ms: number) {
   const phase = ms / 1150 + slot * 2.4;
   return {

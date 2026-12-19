@@ -407,13 +407,12 @@ function Arena({
           <label>
             Battle mode
             <select name="laser" defaultValue={settings?.laser ?? "camera"}>
-              <option value="camera">Colour Lock · same space</option>
+              <option value="camera">Live Tag · same space</option>
               <option value="arena">Drone Arena · online</option>
             </select>
           </label>
           <p>
-            Private · 2–6 players. Colour Lock needs a rear camera and distinct
-            bright clothing. Choose Drone Arena to play without cameras.
+            Private · 2–6 players. Live Tag uses your rear camera to detect torsos. In groups, select the friend in view. Choose Drone Arena to play without cameras.
           </p>
           <a className="lime" href="#training">
             Solo training
@@ -760,7 +759,7 @@ export function Lobby({
           {i === 0 ? "♛ " : ""}
           {p.name} ·{" "}
           {laser
-            ? pigments[p.color] + " · " + gear[p.weapon]
+            ? (s.laser === "camera" ? "" : pigments[p.color] + " · ") + gear[p.weapon]
             : classic
               ? p.hunter
                 ? "Hunter"
