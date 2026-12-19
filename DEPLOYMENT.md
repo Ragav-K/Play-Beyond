@@ -48,5 +48,5 @@ On the configured Windows machine, node --env-file=.env --import tsx tests/relea
 - Follow How It Works. Pick a permitted open area away from traffic. Keep List publicly off. Check GPS permission denial and recovery in a separate round. Include both teams and confirm the host cannot start before everyone is ready.
 - Start a short round. Verify countdown, head start, delayed orange clues, out-of-bounds warning, capture denial at distance and successful capture inside range. Stop moving to check screens. No physical tagging. Verify a second round with timer expiry, disconnection and emergency exit separately.
 - Confirm winners receive 50 XP, others 15 XP, cancellations zero, and the profile survives refresh. Check location access stops at exit.
-- Try stationary Camera Laser Tag with and without permission. Check reload, target scoring, timer and camera shutdown after exit or navigation.
+- Try stationary Pulse Clash with and without permission. Check reload, target scoring, timer and camera shutdown after exit or navigation.
 - Record device, browser, steps and expected versus actual behavior. Keep credentials, GPS coordinates and private room codes out of bug reports.

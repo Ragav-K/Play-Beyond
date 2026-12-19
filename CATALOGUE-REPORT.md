@@ -11,7 +11,7 @@ Every entry has a cover, metadata, instructions, safety text, limits, browser ru
 | Game | Default | Players | Setting | Browser implementation |
 |---|---|---|---|---|
 | 1. Manhunt | PLAYABLE | 2–24 | Head start (s) · 30 | Hunters receive delayed clues and can capture within the configured range. Shadows survive by staying uncaught until time expires. |
-| 2. Camera Laser Tag | PROTOTYPE | 1–1 | Magazine · 12 | Solo only. Aim at on-screen targets for 60 seconds. No multiplayer, shared spatial tracking or ranked rewards. |
+| 2. Pulse Clash | PROTOTYPE | 1–1 | Magazine · 12 | Solo only. Aim at on-screen targets for 60 seconds. No multiplayer, shared spatial tracking or ranked rewards. |
 | 3. Zombie Apocalypse | PROTOTYPE | 3–24 | Starting zombies · 1 | Zombies infect one survivor within 20 m per action. Infected players change sides. Survive the timer or infect everyone. No antidotes. |
 | 4. Capture The Flag | PROTOTYPE | 2–24 | Flags to win · 3 | Red starts at marker 1 and Blue at 2. Take the opposite flag, then bank it at home. One carrier per side. First to target or highest total wins. |
 | 5. Bomb Defusal | PROTOTYPE | 2–12 | Puzzle stages · 3 | Attackers solve a sequence to activate a fictional timer. Defenders then solve their sequence. Attackers need an active signal at expiry. |

@@ -132,7 +132,7 @@ export function Training() {
   }
   return (
     <>
-      <h2>Camera Laser Tag</h2>
+      <h2>Pulse Clash</h2>
       <p>
         {message} · Score {score} · Hits {score / 100} · Device best {best}
       </p>

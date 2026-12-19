@@ -132,7 +132,7 @@ export function Loadout({ r, me, act, cam }: Props) {
   return (
     <section className="loadout">
       <small>
-        LASER TAG　/　
+        PULSE CLASH　/　
         {r.settings.laser === "camera" ? "COLOUR LOCK" : "DRONE ARENA"}
       </small>
       <h3>Choose your signal</h3>

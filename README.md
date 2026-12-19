@@ -1,8 +1,8 @@
 # Play Beyond
 
-## Multiplayer Camera Laser Tag
+## Multiplayer Pulse Clash
 
-Open Games → Camera Laser Tag → Create a Room. Choose Colour Lock for a stationary group wearing different bright colours, or Drone Arena to play remotely without a camera. Share the private code with 1–5 friends. Each participant selects their own colour and emitter, checks the preview in camera mode and taps Ready. The host starts the countdown.
+Open Games → Pulse Clash → Create a Room. Choose Colour Lock for a stationary group wearing different bright colours, or Drone Arena to play remotely without a camera. Share the private code with 1–5 friends. Each participant selects their own colour and emitter, checks the preview in camera mode and taps Ready. The host starts the countdown.
 
 Aim at a consenting player's bright torso patch and wait for their name to appear before firing. Avoid faces and bystanders. Colour detection runs locally and can mistake similar backgrounds for players. Only the colour index is sent with a camera shot. This is an unranked prototype. The server manages health, timing, ammunition, shields and results but cannot independently verify camera observations. Solo training remains available.
 
@@ -59,7 +59,7 @@ The configured local MongoDB service listens on 127.0.0.1:27017. The local .env 
 
 For an approved temporary public test, node preview.mjs starts a Cloudflare Quick Tunnel and a loopback server on 3013. The client executable and temporary access.txt are in %LOCALAPPDATA%\PlayBeyond. Each launch generates a fresh domain, access code and signing key. The gate cookie lasts one day. Stop with Ctrl+C in the launching terminal. Keep the PC awake. Do not run multiple app instances against this database.
 
-Cloudflare terminates HTTPS and can see credentials, cookies and in-game GPS readings. Inform every tester before joining. Use disposable credentials, trusted adult participants and private rooms. The camera feed stays local. Open the link in Safari or Chrome, enter the preview code, sign up separately and use a private room code for Manhunt. Keep the game in the foreground. For solo training choose Games, Camera Laser Tag, Start training, then Enable camera.
+Cloudflare terminates HTTPS and can see credentials, cookies and in-game GPS readings. Inform every tester before joining. Use disposable credentials, trusted adult participants and private rooms. The camera feed stays local. Open the link in Safari or Chrome, enter the preview code, sign up separately and use a private room code for Manhunt. Keep the game in the foreground. For solo training choose Games, Pulse Clash, Start training, then Enable camera.
 
 ## Firebase and Atlas
 

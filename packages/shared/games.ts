@@ -41,7 +41,7 @@ export const definitions = [
     score: "Capture all Shadows or survive the clock.",
   },
   {
-    name: "Camera Laser Tag",
+    name: "Pulse Clash",
     format: "Camera-based AR-style multiplayer game",
     description:
       "Duel friends with live camera colour locks or battle their moving drones online. Train solo between matches.",

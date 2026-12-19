@@ -72,7 +72,7 @@ export function Guide() {
           Read safety guidance →
         </a>
       </details>
-      <h2>Camera Laser Tag</h2>
+      <h2>Pulse Clash</h2>
       <p>
         Create a private room for 2–6 friends. Choose Colour Lock for bright
         clothing and rear cameras, or Drone Arena for online play. Everyone
@@ -84,7 +84,7 @@ export function Guide() {
       </a>
       <h2>Playing solo?</h2>
       <p>
-        Try Camera Laser Tag from a stationary position. Allow camera access or
+        Try Pulse Clash from a stationary position. Allow camera access or
         choose practice without a camera. Tap targets, reload after 12 shots and
         beat your score in 60 seconds.
       </p>
