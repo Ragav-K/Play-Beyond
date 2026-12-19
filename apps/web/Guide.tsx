@@ -74,7 +74,7 @@ export function Guide() {
       </details>
       <h2>Pulse Clash</h2>
       <p>
-        Create a private room for 2–6 friends. Choose Live Tag for in-person play or Drone Arena for remote play. Enable your camera, centre a consenting friend’s torso and tap Ready. In groups, select the friend in view before firing. Stay stationary and avoid faces. Camera frames stay on your device.
+        Create a private room for 2–6 friends. Choose Live Tag for in-person play or Drone Arena for remote play. Enable your camera, centre a consenting friend’s torso and tap Ready. With 3+ players, register your own outfit before tapping Ready. Aim at a friend and wait for their name. Stay stationary and avoid faces. Camera frames stay on your device.
       </p>
       <a className="btn" href="#game/camera-laser-tag">
         Play with friends

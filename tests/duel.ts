@@ -1,3 +1,4 @@
+import { matchOutfit } from "../packages/shared/outfit";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -98,5 +99,53 @@ test(
     assert.equal(data.matches, 2);
     assert.equal(data.users[0].results?.length, 2);
     assert.equal(data.users[0].xp, 0);
+    const c = await join("Cedar");
+    const group = {
+      laser: "camera",
+      game: "camera-laser-tag",
+      target: 3,
+      limit: 3,
+      minutes: 1,
+      range: 20,
+      radius: 100,
+      head: 5,
+      lat: 0,
+      lng: 0,
+      name: "Group",
+      public: false,
+    };
+    assert.equal(await a.send("create", group), undefined);
+    assert.equal(await b.send("join", a.room.code), undefined);
+    await a.send("ready", true);
+    assert.equal(await c.send("join", a.room.code), undefined);
+    assert.ok(await a.send("ready", true));
+    const outfits = [
+      [180, 35, 110, 5],
+      [35, 180, 110, 5],
+      [35, 35, 110, 5],
+    ].map((x) => [...x, ...x, ...x]);
+    assert.ok(await b.send("outfit", [1, 2]));
+    assert.equal(await a.send("outfit", outfits[0]), undefined);
+    assert.ok(await b.send("outfit", outfits[0]));
+    assert.equal(await b.send("outfit", outfits[1]), undefined);
+    assert.equal(await c.send("outfit", outfits[2]), undefined);
+    for (const client of [a, b, c])
+      assert.equal(await client.send("ready", true), undefined);
+    assert.equal(await a.send("start"), undefined);
+    await new Promise((resolve) => setTimeout(resolve, 5200));
+    assert.ok(await a.send("outfit", outfits[2]));
+    const color = matchOutfit(outfits[2], a.room.players, "Violet");
+    assert.equal(color, 2);
+    assert.equal(
+      await a.send("play", { op: "fire", version: 0, color }),
+      undefined,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    for (const client of [a, b, c])
+      assert.deepEqual(
+        client.room.round.laser.players.map((x: any) => x.hp),
+        [100, 100, 75],
+      );
+    await a.send("leave");
   },
 );

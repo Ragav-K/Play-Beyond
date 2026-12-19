@@ -47,7 +47,7 @@ export const definitions = [
       "Duel friends with a first-person camera blaster or battle their moving drones online. Train solo between matches.",
     instructions: [
       "Create a private room and send the code to friends. Pick a blaster.",
-      "For Live Tag, enable your camera and centre a participating friend’s torso. In groups select their name, then fire. Stay stationary and avoid faces or bystanders.",
+      "For Live Tag, enable your camera and centre a participating friend’s torso. For groups of 3+, register your own outfit before Ready. Fire when the correct name appears. Stay stationary and avoid faces or bystanders.",
       "In Drone Arena, tap moving rivals. Shield to block incoming hits and reload between bursts. Respawn after three seconds.",
     ],
     win: "Reach the tag target first or lead when time runs out. Equal leaders share victory.",
@@ -805,7 +805,7 @@ export const requirements = (g: Game) =>
 export const browserRules = [
   "",
   "Hunters receive delayed clues and can capture within the configured range. Shadows survive by staying uncaught until time expires.",
-  "Live Tag detects torsos on your phone. In groups, select the player yourself. Stay stationary. Drone Arena works remotely. Pulse costs one charge, Arc costs two. Shields last two seconds.",
+  "Live Tag detects torsos on your phone. Groups use automatic outfit matching. Wear distinct outfits and check the name before firing. Stay stationary. Drone Arena works remotely. Pulse costs one charge, Arc costs two. Shields last two seconds.",
   "Zombies infect one survivor within 20 m per action. Infected players change sides. Survive the timer or infect everyone. No antidotes.",
   "Red starts at marker 1 and Blue at 2. Take the opposite flag, then bank it at home. One carrier per side. First to target or highest total wins.",
   "Attackers solve a sequence to activate a fictional timer. Defenders then solve their sequence. Attackers need an active signal at expiry.",

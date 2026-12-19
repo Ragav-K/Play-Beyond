@@ -412,7 +412,7 @@ function Arena({
             </select>
           </label>
           <p>
-            Private · 2–6 players. Live Tag uses your rear camera to detect torsos. In groups, select the friend in view. Choose Drone Arena to play without cameras.
+            Private · 2–6 players. Live Tag uses your rear camera to detect torsos. For 3+ players register outfits before starting. Choose Drone Arena to play without cameras.
           </p>
           <a className="lime" href="#training">
             Solo training
@@ -674,7 +674,8 @@ export function Lobby({
       (!r.players.some((p: any) => p.hunter) ||
         !r.players.some((p: any) => !p.hunter));
   const laser = g.number === 2,
-    needsCamera = laser && s.laser === "camera" && !cam.stream;
+    needsOutfit=laser && s.laser==="camera" && r.players.length>2 && !me.outfit,
+    needsCamera = laser && s.laser === "camera" && (!cam.stream || needsOutfit);
   if (r.start)
     return laser ? (
       <LaserMatch r={r} me={me} act={act} cam={cam} />
@@ -765,7 +766,7 @@ export function Lobby({
                 ? "Hunter"
                 : "Shadow"
               : "Role at start"}{" "}
-          · {!p.online ? "Offline" : p.ready ? "Ready" : "Waiting"}　
+          {laser && s.laser==="camera" && r.players.length>2 && (p.outfit?" · Registered ":" · Needs scan ")} · {!p.online ? "Offline" : p.ready ? "Ready" : "Waiting"}　
           {classic && (host || p === me) && (
             <button className="alt" onClick={() => act("team", p.name)}>
               Switch team
@@ -807,7 +808,7 @@ export function Lobby({
           </a>
         </p>
       )}
-      {needsCamera && <p>Enable the camera before you ready up.</p>}
+      {needsCamera && <p>{needsOutfit?"Register your outfit before you ready up.":"Enable the camera before you ready up."}</p>}
       <button
         disabled={needsCamera && !me.ready}
         onClick={() => act("ready", !me.ready)}

@@ -295,23 +295,6 @@
     opacity: 1;
   }
 }
-.rivalPicker {
-  display: flex;
-  gap: 6px;
-  overflow: auto;
-  padding: 6px;
-  flex-shrink: 0;
-}
-.rivalPicker button {
-  background: #182534;
-  color: white;
-  padding: 10px 14px;
-  white-space: nowrap;
-}
-.rivalPicker button[aria-pressed="true"] {
-  background: #b5ff32;
-  color: #091019;
-}
 @media (prefers-reduced-motion: reduce) {
   .pulseGun.discharged {
     animation: none;

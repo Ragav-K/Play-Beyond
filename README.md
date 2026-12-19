@@ -4,7 +4,7 @@
 
 Open Games → Pulse Clash → Create a Room. Choose Live Tag for real-world duels or Drone Arena for remote play. Share the room with 1–5 friends. Each participant chooses a blaster, checks the camera preview for Live Tag and taps Ready. The host starts the countdown.
 
-Stay stationary and centre a consenting player's torso with shoulders and hips visible. Avoid faces and bystanders. In duels the sole opponent is selected automatically. With 3+ players, tap the name of the friend in view before firing. This is an unranked, trust-based mode. Body tracking cannot verify identity. Only the selected slot is sent with each shot. No images or poses leave the phone. The server controls health, ammunition, shields, timing and results.
+Stay stationary and centre a consenting player's torso with shoulders and hips visible. Avoid faces and bystanders. In duels the sole opponent is selected automatically. With 3+ players each participant has a friend use their rear camera to register their own shirt. MediaPipe locates the torso and the client matches colour and contrast across three shirt bands. Only a 12-number summary is shared with room members during play. Shots send a slot number. Similar outfits and lighting changes can cause misses or misidentification. Use distinct outfits, confirm the displayed name and avoid bystanders. No images or poses leave the phone. The server controls health, ammunition, shields, timing and results.
 
 Live Tag uses MediaPipe Tasks Vision and Google's [Pose Landmarker Lite v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task), served from the same origin. Solo training remains available.
 

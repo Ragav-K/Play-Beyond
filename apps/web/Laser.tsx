@@ -9,9 +9,10 @@ import {
   type Kit,
 } from "../../packages/shared/laser";
 import "./laser.css";
-import { torsoAtSight } from "./torso";
+import { matchOutfit, stableOutfit } from "../../packages/shared/outfit";
+import { shirt, torsoAtSight } from "./torso";
 type Act = (op: string, b?: unknown, done?: (error?: string) => void) => void;
-type Pilot = Kit & { name: string; online: boolean };
+type Pilot = Kit & { outfit?: number[]; name: string; online: boolean };
 type Props = { r: any; me: Pilot; act: Act; cam: ReturnType<typeof useLens> };
 export function useLens(active: boolean) {
   const [stream, show] = useState<MediaStream | null>(null),
@@ -96,26 +97,35 @@ export function useLens(active: boolean) {
 function Lens({
   cam,
   onLock,
+  group,
+  onSample,
 }: {
   cam: Props["cam"];
   onLock: (i: number) => void;
+  group?: { players: Pilot[]; self: string };
+  onSample?: (sample?: number[]) => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
-  const callback = useRef(onLock);
-  callback.current = onLock;
+  const callback = useRef({ onLock, group, onSample });
+  callback.current = { onLock, group, onSample };
   useEffect(() => {
-    callback.current(-1);
+    callback.current.onLock(-1);
     const v = video.current;
     if (!cam.stream || !v) return;
     v.srcObject = cam.stream;
-    let previous = false,
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    let previous = -1,
+      streak = 0,
       frame = -1,
       seen = 0;
     const timer = setInterval(() => {
       const now = performance.now();
       if (now - seen > 350) {
-        previous = false;
-        callback.current(-1);
+        previous = -1;
+        streak = 0;
+        callback.current.onSample?.();
+        callback.current.onLock(-1);
       }
       if (
         !cam.tracker ||
@@ -126,13 +136,42 @@ function Lens({
         return;
       frame = v.currentTime;
       try {
-        const hit = torsoAtSight(cam.tracker.detectForVideo(v, now).landmarks);
-        callback.current(hit && previous ? 1 : -1);
-        previous = hit;
+        const poses = cam.tracker.detectForVideo(v, now).landmarks;
+        const { onLock, group, onSample } = callback.current;
+        let slot = torsoAtSight(poses) ? 1 : -1;
+        if (group || onSample) {
+          let sample: number[] | undefined;
+          if (slot !== -1 && ctx) {
+            const scale = Math.min(
+              1,
+              480 / Math.max(v.videoWidth, v.videoHeight),
+            );
+            const w = Math.round(v.videoWidth * scale),
+              h = Math.round(v.videoHeight * scale);
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w;
+              canvas.height = h;
+            }
+            ctx.drawImage(v, 0, 0, w, h);
+            const bytes = ctx.getImageData(0, 0, w, h).data;
+            sample = shirt(poses, w, h, (x, y) =>
+              bytes.subarray((y * w + x) * 4, (y * w + x) * 4 + 3),
+            );
+          }
+          onSample?.(sample);
+          slot = sample
+            ? group
+              ? matchOutfit(sample, group.players, group.self)
+              : 1
+            : -1;
+        }
+        streak = slot === previous ? streak + 1 : 1;
+        previous = slot;
+        onLock(streak >= (group ? 3 : 2) ? slot : -1);
         seen = now;
       } catch {
         clearInterval(timer);
-        callback.current(-1);
+        callback.current.onLock(-1);
         cam.stop();
         cam.say("Tracking stopped. Enable camera to retry.");
       }
@@ -165,6 +204,27 @@ function Lens({
 }
 export function Loadout({ r, me, act, cam }: Props) {
   const [lock, set] = useState(-1);
+  const samples = useRef<number[][]>([]);
+  const [stable, mark] = useState(false);
+  const [note, notify] = useState("");
+  const [saving, save] = useState(false);
+  const group = r.players.length > 2;
+  const last = useRef(0);
+  function capture(sample?: number[]) {
+    last.current = performance.now();
+    samples.current = sample ? [...samples.current.slice(-4), sample] : [];
+    mark(!!stableOutfit(samples.current));
+  }
+  function register() {
+    const profile = stableOutfit(samples.current);
+    if (!profile || performance.now() - last.current > 350)
+      return notify("Hold steady and try again.");
+    save(true);
+    act("outfit", profile, (error) => {
+      save(false);
+      notify(error || "Outfit registered. Take your phone back.");
+    });
+  }
   return (
     <section className="loadout">
       <small>
@@ -208,12 +268,16 @@ export function Loadout({ r, me, act, cam }: Props) {
       {r.settings.laser === "camera" ? (
         <>
           <p>
-            Wear a large, bright {pigments[me.color].toLowerCase()} patch on
-            your torso. Check your friends’ colours in the preview. Avoid
-            matching backgrounds and aim away from faces.
+            {group
+              ? "Have a friend point YOUR rear camera at your shirt, shoulders to hips. Hold still and tap Register my outfit. Only a colour and contrast summary is shared with this room. No photos leave your phone."
+              : "Centre your friend's torso. Keep shoulders and hips visible and avoid faces and bystanders. Duels need no outfit scan."}
           </p>
           <div className="scan">
-            <Lens cam={cam} onLock={set} />
+            <Lens
+              cam={cam}
+              onLock={set}
+              onSample={group ? capture : undefined}
+            />
             {cam.stream && (
               <Crosshair
                 className="sight"
@@ -224,6 +288,22 @@ export function Loadout({ r, me, act, cam }: Props) {
           </div>
           {cam.stream && (
             <>
+              {group && (
+                <div>
+                  <button
+                    disabled={!stable || saving || lock < 0}
+                    onClick={register}
+                  >
+                    {me.outfit ? "Rescan my outfit" : "Register my outfit"}
+                  </button>
+                  <p role="status">
+                    {note ||
+                      (me.outfit
+                        ? "Registered"
+                        : "Use even light and distinct outfits. Hold steady.")}
+                  </p>
+                </div>
+              )}
               <b>{lock < 0 ? "Centre a torso" : "Torso detected"}</b>{" "}
               <button className="alt" onClick={cam.stop}>
                 Stop camera
@@ -275,11 +355,18 @@ export function LaserMatch({ r, me, act, cam }: Props) {
   );
   const seconds = (end: number) => Math.max(0, Math.ceil((end - now) / 1000));
   const rivals = players.filter((x) => x.name !== self.name);
-  const [chosen, choose] = useState("");
   const [shot, flash] = useState(0);
-  const rival =
-    rivals.length === 1 ? rivals[0] : rivals.find((x) => x.name === chosen);
-  const target = lock > 0 ? rival : undefined;
+  const fresh = useRef({ slot: -1, at: 0 });
+  const target =
+    lock < 0
+      ? undefined
+      : rivals.length === 1
+        ? rivals[0]
+        : rivals.find((x) => x.color === lock);
+  function observe(slot: number) {
+    fresh.current = { slot, at: performance.now() };
+    set(slot);
+  }
   const phase =
     now < r.start
       ? "Get ready · " + seconds(r.start)
@@ -395,7 +482,15 @@ export function LaserMatch({ r, me, act, cam }: Props) {
       >
         {camera ? (
           <>
-            <Lens cam={cam} onLock={set} />
+            <Lens
+              cam={cam}
+              onLock={observe}
+              group={
+                rivals.length > 1
+                  ? { players: r.players, self: self.name }
+                  : undefined
+              }
+            />
             {cam.stream && (
               <>
                 <Crosshair
@@ -407,9 +502,9 @@ export function LaserMatch({ r, me, act, cam }: Props) {
                 <span className="lockName">
                   {target
                     ? target.name + " · " + target.hp + " HP"
-                    : rival
-                      ? "Centre torso"
-                      : "Select a player"}
+                    : rivals.length > 1
+                      ? "Scanning outfit"
+                      : "Centre torso"}
                 </span>
               </>
             )}
@@ -447,29 +542,12 @@ export function LaserMatch({ r, me, act, cam }: Props) {
           <strong className="laserPhase">{phase}</strong>
         )}
       </div>
-      {camera && rivals.length > 1 && (
-        <div className="rivalPicker" aria-label="Select the friend in view">
-          {rivals.map((p) => (
-            <button
-              key={p.name}
-              aria-pressed={chosen === p.name}
-              onClick={() => choose(p.name)}
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="laserVitals">
         <b style={{ color: paint[self.color] }}>{self.hp} HP</b>
         <span role="status">
           {warning ||
             self.message ||
-            (camera
-              ? rival
-                ? "Aim at " + rival.name
-                : "Pick a friend"
-              : "Tap a drone")}
+            (camera ? (target ? "Locked" : "Centre torso") : "Tap a drone")}
         </span>
         <b>{self.ammo}/12</b>
       </div>
@@ -493,7 +571,14 @@ export function LaserMatch({ r, me, act, cam }: Props) {
           <button
             className="laserFire"
             disabled={locked || !cam.stream || !target || empty}
-            onClick={() => target && play("fire", { color: target.color })}
+            onClick={() => {
+              if (
+                target &&
+                fresh.current.slot === lock &&
+                performance.now() - fresh.current.at < 350
+              )
+                play("fire", { color: target.color });
+            }}
           >
             <Crosshair />
             {gear[self.weapon]} · Fire

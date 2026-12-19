@@ -1,3 +1,4 @@
+import { outfitSize, outfitDistance } from "../../packages/shared/outfit";
 import { distance } from "../../packages/shared/distance";
 import { point } from "../../packages/shared/index";
 import { z } from "zod";
@@ -36,6 +37,7 @@ export function available(s: Rules) {
 }
 type Fix = Point & { time: number; accuracy: number };
 type Player = {
+  outfit?: number[];
   color: number;
   weapon: number;
   name: string;
@@ -82,7 +84,8 @@ export function lobby(
         result: r.result,
         round: r.engine?.view(p.name, Date.now(), locate(r)),
         players: r.players.map(
-          ({ name, hunter, ready, caught, color, weapon }) => ({
+          ({ name, hunter, ready, caught, color, weapon, outfit }) => ({
+            outfit: r.result ? undefined : outfit,
             color,
             weapon,
             name,
@@ -314,6 +317,12 @@ export function lobby(
             while (r.players.some((x) => x.color === newcomer.color))
               newcomer.color++;
             r.players.push(newcomer);
+            if (
+              r.settings.game === "camera-laser-tag" &&
+              r.settings.laser === "camera" &&
+              r.players.length === 3
+            )
+              r.players.forEach((x) => (x.ready = false));
           }
         } else {
           if (!r) throw Error("Join a room first");
@@ -395,13 +404,35 @@ export function lobby(
           }
           if (r.start) throw Error("Match already started");
           const target = r.players.find((x) => x.name === b);
-          if (op === "kit" && r.settings.game === "camera-laser-tag") {
+          const live =
+            r.settings.game === "camera-laser-tag" &&
+            r.settings.laser === "camera";
+          if (op === "outfit" && live) {
+            const outfit = z
+              .array(z.number().int().min(0).max(255))
+              .length(outfitSize)
+              .parse(b);
+            if (
+              r.players.some(
+                (q) =>
+                  q !== p && q.outfit && outfitDistance(q.outfit, outfit) < 34,
+              )
+            )
+              throw Error(
+                "Outfits too similar. Try different clothing or better light.",
+              );
+            p.outfit = outfit;
+            p.ready = false;
+          } else if (op === "kit" && r.settings.game === "camera-laser-tag") {
             const next = kit.parse(b);
             if (r.players.some((x) => x !== p && x.color === next.color))
               throw Error("Colour already taken");
             Object.assign(p, next, { ready: false });
-          } else if (op === "ready") p.ready = !!b;
-          else if (
+          } else if (op === "ready") {
+            if (live && r.players.length > 2 && b && !p.outfit)
+              throw Error("Register your outfit first");
+            p.ready = !!b;
+          } else if (
             op === "team" &&
             r.settings.game === "manhunt" &&
             target &&
@@ -417,10 +448,18 @@ export function lobby(
             available(next);
             if (next.game !== r.settings.game) throw Error("Game locked");
             if (next.limit < r.players.length) throw Error("Too many players");
+            if (next.laser !== r.settings.laser)
+              r.players.forEach((x) => delete x.outfit);
             r.settings = next;
             r.players.forEach((x) => (x.ready = false));
           } else if (op === "start" && host) {
             const g = available(r.settings);
+            if (
+              live &&
+              r.players.length > 2 &&
+              r.players.some((x) => !x.outfit)
+            )
+              throw Error("Everyone must register their outfit");
             if (g.number !== 1) {
               if (
                 r.players.length < g.min ||
